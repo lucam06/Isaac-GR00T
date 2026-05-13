@@ -117,6 +117,7 @@ class LeRobotEpisodeLoader:
         dataset_path: str | Path,
         modality_configs: dict[str, ModalityConfig],
         decoder_kwargs: dict[str, Any] | None = None,
+        split: str = "train",
     ) -> None:
         """
         Initialize LeRobot episode loader with dataset path and modality configurations.
@@ -128,6 +129,7 @@ class LeRobotEpisodeLoader:
         """
         self.dataset_path = Path(dataset_path)
         self.decoder_kwargs = decoder_kwargs
+        self.split = split
 
         if not self.dataset_path.is_dir():
             raise FileNotFoundError(f"Dataset path does not exist: {self.dataset_path}")
@@ -135,11 +137,31 @@ class LeRobotEpisodeLoader:
         # Load metadata files and parse dataset structure
         self._load_metadata()
 
+        # Filter episodes to only those belonging to the requested split
+        self._apply_split_filter()
+
         # Set up modality configs after metadata is loaded
         self.modality_configs = self._parse_and_validate_modality_configs(modality_configs)
 
         # Compute effective episode lengths accounting for action horizon
         self.episode_lengths = self.get_episode_lengths()
+
+    def _apply_split_filter(self) -> None:
+        """Filter episodes_metadata to only those belonging to self.split.
+
+        Reads the 'splits' field from info.json (e.g. {'train': '0:241', 'test': '241:301'})
+        and keeps only the episodes whose episode_index falls within the requested range.
+        If the split is not defined in info.json, all episodes are kept.
+        """
+        splits = self.info_meta.get("splits", {})
+        if self.split not in splits:
+            return
+        range_str = splits[self.split]
+        start, end = (int(x) for x in range_str.split(":"))
+        self.episodes_metadata = [
+            ep for ep in self.episodes_metadata
+            if start <= ep["episode_index"] < end
+        ]
 
     def _load_metadata(self) -> None:
         """
