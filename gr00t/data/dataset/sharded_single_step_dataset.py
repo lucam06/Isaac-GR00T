@@ -125,6 +125,7 @@ class ShardedSingleStepDataset(ShardedDataset):
         episode_sampling_rate: float = 0.1,
         seed: int = 42,
         allow_padding: bool = False,
+        split: str = "train",
     ):
         """Initialize single-step dataset with sharding configuration."""
         super().__init__(dataset_path)
@@ -146,6 +147,7 @@ class ShardedSingleStepDataset(ShardedDataset):
             modality_configs=modality_configs,
             video_backend=video_backend,
             video_backend_kwargs=video_backend_kwargs,
+            split=split,
         )
 
         # Create balanced shards from episode timesteps
