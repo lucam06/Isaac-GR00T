@@ -49,6 +49,9 @@ class ServerConfig:
     use_sim_policy_wrapper: bool = False
     """Whether to use the sim policy wrapper"""
 
+    no_flash_attn: bool = False
+    """Disable FlashAttention (required for Turing GPUs / sm_75 like RTX 5000)"""
+
 
 def main(config: ServerConfig):
     print("Starting GR00T inference server...")
@@ -64,11 +67,13 @@ def main(config: ServerConfig):
 
     # Create and start the server
     if config.model_path is not None:
+        flash_attn = None if not config.no_flash_attn else False
         policy = Gr00tPolicy(
             embodiment_tag=config.embodiment_tag,
             model_path=config.model_path,
             device=config.device,
             strict=config.strict,
+            use_flash_attention=flash_attn,
         )
     elif config.dataset_path is not None:
         if config.modality_config_path is None:

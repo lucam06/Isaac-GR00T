@@ -63,6 +63,7 @@ class Gr00tPolicy(BasePolicy):
         *,
         device: int | str,
         strict: bool = True,
+        use_flash_attention: bool | None = None,
     ):
         """Initialize the Gr00t Policy.
 
@@ -71,6 +72,8 @@ class Gr00tPolicy(BasePolicy):
             model_path: Path to the pretrained model checkpoint directory
             device: Device to run the model on (e.g., 'cuda:0', 0, 'cpu')
             strict: Whether to enforce strict input validation (default: True)
+            use_flash_attention: Override flash attention setting. None = use checkpoint default.
+                Set False for GPUs without Ampere (RTX 5000 / Turing / sm_75).
         """
         # Import this to register all models.
         import gr00t.model  # noqa: F401
@@ -79,7 +82,10 @@ class Gr00tPolicy(BasePolicy):
         model_dir = Path(model_path)
 
         # Load the pretrained model and move to target device with bfloat16 precision
-        model = AutoModel.from_pretrained(model_dir)
+        load_kwargs = {}
+        if use_flash_attention is not None:
+            load_kwargs["use_flash_attention"] = use_flash_attention
+        model = AutoModel.from_pretrained(model_dir, **load_kwargs)
         model.eval()  # Set model to evaluation mode
         model.to(device=device, dtype=torch.bfloat16)
         self.model = model
