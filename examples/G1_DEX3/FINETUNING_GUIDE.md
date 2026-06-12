@@ -81,8 +81,8 @@ CUDA_VISIBLE_DEVICES=0 uv run python gr00t/experiment/launch_finetune.py \
     --modality_config_path examples/G1_DEX3/g1_dex3_config.py \
     --output_dir /data/g1_dex3_finetune/blockstacking \
     --num_gpus 1 \
-    --max_steps 30000 \
-    --save_steps 1000 \
+    --max_steps 20000 \
+    --save_steps 2000 \
     --global_batch_size 16
 ```
 
@@ -102,9 +102,9 @@ CUDA_VISIBLE_DEVICES=0 uv run python gr00t/experiment/launch_finetune.py \
     --output_dir              /data/g1_dex3_finetune/blockstacking \
     --experiment_name         g1_dex3_blockstacking_v1 \
     --num_gpus                1 \
-    --max_steps               30000 \
-    --save_steps              1000 \
-    --save_total_limit        5 \
+    --max_steps               20000 \
+    --save_steps              2000 \
+    --save_total_limit        10 \
     --global_batch_size       16 \
     --learning_rate           1e-4 \
     --weight_decay            1e-5 \
@@ -128,10 +128,24 @@ CUDA_VISIBLE_DEVICES=0 uv run python gr00t/experiment/launch_finetune.py \
 | `--tune_projector` | `True` (Standard) | Multimodale Projektion für neue Embodiment-Topologie anpassen |
 | `--tune_llm` | `False` (Standard) | Sprachverständnis eingefroren lassen — spart VRAM, kein Nutzen für diese Task |
 | `--tune_visual` | `False` (Standard) | Visual Encoder eingefroren lassen — Bildverständnis ist bereits gut |
+| `--color_jitter_params …` | `b=0.3 c=0.4 s=0.5 h=0.08` | **Bild-Augmentierung / Domain-Randomization** (Helligkeit/Kontrast/Sättigung/Farbton) gegen den Sim-zu-Real-Domain-Gap. Weglassen ⇒ Modell-Default-Jitter; explizit `0` ⇒ keine Augmentierung |
+| `--random_rotation_angle` | *(aus)* | Optionale Rotations-Augmentierung der Eingabebilder (max. Winkel in Grad) |
+| `--state_dropout_prob` | `0.0` | Optionaler Dropout auf den State-Inputs (Regularisierung) |
 | `--global_batch_size 16` | 16 | Passt in 8 GB VRAM; erhöhe auf 32 bei mehr VRAM |
-| `--max_steps 30000` | 30000 | ~10 Epochen bei 301 Episoden × ~930 Steps; ausreichend für Konvergenz |
-| `--save_steps 1000` | 1000 | Alle 1000 Steps ein Checkpoint — erlaubt nachträgliche Auswahl |
-| `--save_total_limit 5` | 5 | Nur die letzten 5 Checkpoints behalten (Speicherplatz sparen) |
+| `--max_steps 20000` | 20000 | Bei 301 Episoden (eine Aufgabe) sättigt BC früh; 20k konvergieren sauber. Mehr Schritte memorieren v. a. und verschärfen den Sim-Domain-Gap |
+| `--save_steps 2000` | 2000 | Alle 2000 Steps ein Checkpoint — mit Limit 10 ergibt das gleichmäßige Abdeckung über den ganzen Lauf |
+| `--save_total_limit 10` | 10 | Bis zu 10 Checkpoints behalten — Basis für die Open-Loop-Checkpoint-Auswahl |
+
+> **Projekt-Wrapper (Env-Vars statt roher CLI):** Im Container ruft `run_finetuning.sh` diesen
+> Befehl auf und exponiert die wichtigsten Schalter als Umgebungsvariablen — u. a.
+> `USE_AUGMENTATION` (steuert die `--color_jitter_params` oben), `TRAIN_TEST_SPLIT` (80/20-Split,
+> der vor dem Start `meta/info.json` patcht) und die Steps. Vollständige Referenz:
+> [`docs/training/env-vars.md`](../../../../docs/training/env-vars.md).
+>
+> **RL ist KEIN Flag hier:** `launch_finetune.py` macht ausschließlich Behavior Cloning. Das
+> RL-Fine-tuning (FPO) ist ein eigener Pfad im Sim-Image
+> ([`Simulation/g1_dex3_sim/rl_finetune.py`](../../../../Simulation/g1_dex3_sim/rl_finetune.py)),
+> nicht über diese CLI erreichbar — siehe [RL-Plan](../../../../docs/weiterfuehrend/reinforcement-learning-plan.md).
 
 ### 2.4 Mit W&B Logging
 
@@ -150,7 +164,7 @@ CUDA_VISIBLE_DEVICES=0 uv run python gr00t/experiment/launch_finetune.py \
     --wandb_project        gr00t-g1-dex3 \
     --use_wandb \
     --num_gpus 1 \
-    --max_steps 30000 \
+    --max_steps 20000 \
     --global_batch_size 16
 ```
 
@@ -164,7 +178,7 @@ nohup uv run python gr00t/experiment/launch_finetune.py \
     --modality_config_path examples/G1_DEX3/g1_dex3_config.py \
     --output_dir           /data/g1_dex3_finetune/blockstacking \
     --num_gpus 1 \
-    --max_steps 30000 \
+    --max_steps 20000 \
     --global_batch_size 16 \
     > /data/g1_dex3_finetune/train.log 2>&1 &
 
@@ -185,7 +199,7 @@ tail -f /data/g1_dex3_finetune/train.log
 Das Training gibt regelmäßig folgende Zeilen aus:
 
 ```
-[INFO] Step 1000/30000 | loss: 0.0842 | lr: 9.8e-05 | grad_norm: 1.23 | time/step: 2.1s
+[INFO] Step 1000/20000 | loss: 0.0842 | lr: 9.8e-05 | grad_norm: 1.23 | time/step: 2.1s
 [INFO] Saving checkpoint to /data/g1_dex3_finetune/blockstacking/checkpoint-1000
 ```
 
@@ -319,7 +333,7 @@ from gr00t.data.embodiment_tags import EmbodimentTag
 from gr00t.policy.gr00t_policy import Gr00tPolicy
 
 # Checkpoint auswählen
-CHECKPOINT = "/data/g1_dex3_finetune/blockstacking/checkpoint-30000"
+CHECKPOINT = "/data/g1_dex3_finetune/blockstacking/checkpoint-20000"
 DATASET    = "/data/unitreerobotics/G1_Dex3_BlockStacking_Dataset"
 N_EPISODES = 10   # Wie viele Episoden auswerten
 N_STEPS    = 50   # Schritte pro Episode
@@ -415,7 +429,7 @@ from gr00t.data.dataset.sharded_single_step_dataset import extract_step_data
 from gr00t.data.embodiment_tags import EmbodimentTag
 from gr00t.policy.gr00t_policy import Gr00tPolicy
 
-CHECKPOINT = "/data/g1_dex3_finetune/blockstacking/checkpoint-30000"
+CHECKPOINT = "/data/g1_dex3_finetune/blockstacking/checkpoint-20000"
 DATASET    = "/data/unitreerobotics/G1_Dex3_BlockStacking_Dataset"
 EPISODE    = 0
 MAX_STEPS  = 200
@@ -511,7 +525,7 @@ cd /app/Groot-1.6 && uv run --active python3 /app/Groot-1.6/plot_trajectories.py
 cd /app/Groot-1.6
 
 uv run python gr00t/eval/run_gr00t_server.py \
-    --model_path           /data/g1_dex3_finetune/blockstacking/checkpoint-30000 \
+    --model_path           /data/g1_dex3_finetune/blockstacking/checkpoint-20000 \
     --embodiment_tag       new_embodiment \
     --modality_config_path examples/G1_DEX3/g1_dex3_config.py \
     --device               cuda \
@@ -524,7 +538,7 @@ Erfolgreicher Start gibt aus:
 ```
 Starting GR00T inference server...
   Embodiment tag: NEW_EMBODIMENT
-  Model path: /data/g1_dex3_finetune/blockstacking/checkpoint-30000
+  Model path: /data/g1_dex3_finetune/blockstacking/checkpoint-20000
   Device: cuda
   Host: 0.0.0.0
   Port: 5555
@@ -687,7 +701,7 @@ cp /app/Groot-1.6/examples/G1_DEX3/modality_4cam.json \
 ```python
 # Checkpoint-Metadaten prüfen
 import json, pathlib
-ckpt = pathlib.Path("/data/g1_dex3_finetune/blockstacking/checkpoint-30000")
+ckpt = pathlib.Path("/data/g1_dex3_finetune/blockstacking/checkpoint-20000")
 state = json.loads((ckpt / "trainer_state.json").read_text())
 print("Trainierte Steps:", state["global_step"])
 print("Letzter Loss:", state["log_history"][-1].get("loss", "?"))
