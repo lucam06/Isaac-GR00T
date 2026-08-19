@@ -1,5 +1,7 @@
 # GR00T N1.6 — Unitree G1 + DEX3 Dexterous Hand
 
+> **Branch `luca/g1-dex3-n17`:** dieser Branch setzt auf GR00T **N1.7** (Upstream `main`, Cosmos-Reason2-2B/Qwen3-VL-Backbone, Python 3.12) auf. Das G1_DEX3-Embodiment, die Modality-JSONs, der v3→v2-Konverter und der Train/Test-Split sind unverändert vom N1.6-Branch `luca/g1-dex3` übernommen. Die Texte unten stammen aus der N1.6-Zeit; wo „N1.6" steht, gilt auf diesem Branch N1.7 (Basis-Modell `nvidia/GR00T-N1.7-3B`).
+
 Fine-tuning configuration for the Unitree G1 humanoid robot equipped with **DEX3 hands**
 (3-finger, 7 DOF per hand). Uses `NEW_EMBODIMENT` tag and the official
 `unitreerobotics/G1_Dex3_*` datasets from HuggingFace.
