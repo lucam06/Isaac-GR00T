@@ -126,6 +126,12 @@ def build_processor(model_name: str, transformers_loading_kwargs: dict) -> Qwen3
             "Qwen3VLProcessor is not available. "
             "Please upgrade transformers: pip install transformers>=4.52.0"
         )
+    # Offline (KISSKI compute nodes): resolve the hub ID to the local snapshot, otherwise the
+    # tokenizer's _patch_mistral_regex calls model_info() and fails under HF_HUB_OFFLINE.
+    if os.environ.get("HF_HUB_OFFLINE") and not os.path.isdir(model_name):
+        from huggingface_hub import snapshot_download
+
+        model_name = snapshot_download(model_name, local_files_only=True)
     return Qwen3VLProcessor.from_pretrained(model_name, **transformers_loading_kwargs)
 
 
