@@ -120,6 +120,14 @@ EMBODIMENT_TAG_TO_PROJECTOR_INDEX: dict[str, int] = _build_tag_to_projector_inde
 )
 
 
+def _hf_hub_offline() -> bool:
+    """Mirror huggingface_hub.constants: HF_HUB_OFFLINE (falling back to TRANSFORMERS_OFFLINE)
+    counts as set only for "1"/"ON"/"YES"/"TRUE", case-insensitive. A bare truthiness check
+    would treat HF_HUB_OFFLINE=0 as offline."""
+    value = os.environ.get("HF_HUB_OFFLINE") or os.environ.get("TRANSFORMERS_OFFLINE")
+    return value is not None and value.upper() in {"1", "ON", "YES", "TRUE"}
+
+
 def build_processor(model_name: str, transformers_loading_kwargs: dict) -> Qwen3VLProcessor:
     if Qwen3VLProcessor is None:
         raise ImportError(
@@ -128,7 +136,7 @@ def build_processor(model_name: str, transformers_loading_kwargs: dict) -> Qwen3
         )
     # Offline (KISSKI compute nodes): resolve the hub ID to the local snapshot, otherwise the
     # tokenizer's _patch_mistral_regex calls model_info() and fails under HF_HUB_OFFLINE.
-    if os.environ.get("HF_HUB_OFFLINE") and not os.path.isdir(model_name):
+    if _hf_hub_offline() and not os.path.isdir(model_name):
         from huggingface_hub import snapshot_download
 
         model_name = snapshot_download(model_name, local_files_only=True)
