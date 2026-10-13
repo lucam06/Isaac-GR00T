@@ -8,7 +8,7 @@ Durchgeführt in: NVIDIA GR00T Docker Container (NGC)
 ## Inhaltsverzeichnis
 
 1. [Container-Analyse](#1-container-analyse)
-2. [GR00T N1.6 installieren](#2-groot-n16-installieren)
+2. [GR00T N1.6 installieren](#2-gr00t-n16-installieren)
 3. [DEX3-Kompatibilität prüfen](#3-dex3-kompatibilität-prüfen)
 4. [Modality-Config erstellen](#4-modality-config-erstellen)
 5. [Datensatz auf HuggingFace suchen](#5-datensatz-auf-huggingface-suchen)
@@ -76,7 +76,7 @@ Der README-Header bestätigt „NVIDIA Isaac GR00T N1.6".
 ### Befund
 
 GR00T N1.6 enthält einen vorregistrierten `UNITREE_G1` Embodiment-Tag, dessen Handkonfiguration
-in [`gr00t/configs/data/embodiment_configs.py`](gr00t/configs/data/embodiment_configs.py) jedoch
+in [`gr00t/configs/data/embodiment_configs.py`](../../gr00t/configs/data/embodiment_configs.py) jedoch
 die Hand als **binären Greifer** behandelt:
 
 ```python
